@@ -25,8 +25,12 @@ export class HUD {
       modePill: document.getElementById('mode-pill'),
       compliance: document.getElementById('compliance-value'),
       rate: document.getElementById('rate-value'),
-      dialArc: document.getElementById('dial-arc'),
-      dialTicks: document.getElementById('dial-ticks'),
+      hpFill: document.getElementById('hp-fill'),
+      vitals: document.getElementById('vitals'),
+      healthLabel: document.getElementById('health-label'),
+      weapon: document.getElementById('weapon-state'),
+      order: document.getElementById('order-state'),
+      sound: document.getElementById('sound-state'),
       assistEsub: document.getElementById('assist-esub'),
       assistOt: document.getElementById('assist-ot'),
       assistCheckpoint: document.getElementById('assist-checkpoint'),
@@ -51,7 +55,7 @@ export class HUD {
     this.menuOpen = true;
     this.gameoverOpen = false;
     this.syncOverlayInert();
-    this.buildDialTicks();
+
   }
 
   bind({ onStart, onRestart, onSkipPrelude }) {
@@ -73,18 +77,6 @@ export class HUD {
         this.showToast(`Seed ${seed} disalin`);
       }
     });
-  }
-
-  buildDialTicks() {
-    let d = '';
-    for (let i = 0; i <= 20; i += 1) {
-      const a = (-215 + i * (250 / 20)) * Math.PI / 180;
-      const hot = i % 5 === 0;
-      const r1 = hot ? 60 : 64;
-      const r2 = 70;
-      d += `<line class="${hot ? 'tick-hot' : ''}" x1="${r1 * Math.cos(a)}" y1="${r1 * Math.sin(a)}" x2="${r2 * Math.cos(a)}" y2="${r2 * Math.sin(a)}" stroke-width="${hot ? 2.6 : 1.2}"/>`;
-    }
-    this.el.dialTicks.innerHTML = d;
   }
 
   setSeed(seed) {
@@ -158,8 +150,17 @@ export class HUD {
     this.el.compliance.textContent = fmtInt(game.player.integrity);
     this.el.rate.textContent = game.submissionRate.toFixed(1);
 
-    const dash = 235 * (1 - Math.min(100, Math.max(0, game.player.integrity)) / 100);
-    this.el.dialArc.style.strokeDashoffset = dash.toFixed(1);
+    const p=game.player;
+    const health=Math.max(0,p.integrity);
+    this.el.hpFill.style.width=health+'%';
+    this.el.vitals.classList.toggle('critical',health<=30);
+    this.el.vitals.classList.toggle('wounded',health>30 && health<=60);
+    this.el.healthLabel.textContent=health<=30 ? '♥ Kritikal' : '♥ Kesihatan';
+    this.el.weapon.textContent=p.weapon.name+' · '+['Kombo','Hayunan lebar','Jarak jauh'][p.weaponIndex]+' · '+p.weapon.damage*p.boost;
+    this.el.order.textContent=p.orderTime>0 ? 'Kuasa +50% · '+p.orderTime.toFixed(1)+' s'
+      : p.orders ? 'Arahan Pengurus ×'+p.orders : 'Jawab kes untuk cas';
+    this.el.order.classList.toggle('charged',p.orderTime>0);
+    this.el.sound.textContent=game.audio.muted?'M · Senyap':'M · Bunyi hidup';
 
     const overtime = game.player.otTime > 0 || director.waveIndex === 5;
     this.el.modePill.textContent = overtime ? 'OT' : 'MISI';

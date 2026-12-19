@@ -65,18 +65,14 @@
     <aside class="instrument-panel" aria-label="Papan pemuka status pemain">
       <div class="instrument-head">
         <span id="mode-pill" class="mode-pill">TOUR</span>
-        <span>Status pemain</span>
+        <span id="sound-state">M · Bunyi hidup</span>
       </div>
-      <div class="dial-wrap">
-        <svg class="dial" viewBox="-78 -78 156 156" aria-hidden="true">
-          <g id="dial-ticks"></g>
-          <path id="dial-arc" class="dial-arc" d="M -46 38 A 60 60 0 1 1 46 38" fill="none"/>
-        </svg>
-        <div class="compliance-readout">
-          <strong id="compliance-value">100</strong><span>%</span>
-          <small>tenaga</small>
-        </div>
+      <div id="vitals">
+        <div class="hp-label"><b id="health-label">♥ Kesihatan</b><span><strong id="compliance-value">100</strong> / 100 HP</span></div>
+        <div class="hp-track"><div id="hp-fill"></div></div>
       </div>
+      <div class="kit"><kbd>Q</kbd><span id="weapon-state">Tangan</span></div>
+      <div class="kit"><kbd>G</kbd><span id="order-state">Arahan Pengurus ×1</span></div>
       <div class="rate-row">
         <strong id="rate-value">0.0</strong>
         <span>mata/min</span>
@@ -95,7 +91,7 @@
     </aside>
 
     <div class="controls-hint" aria-label="Kawalan">
-      <span>WASD gerak</span><span>Tetikus bidik</span><span>Roda zum</span><span>Klik ×3 tumbuk & tendang</span><span>R Ribut Borang</span><span>Shift OT</span><span>F punch card</span>
+      <span>WASD gerak</span><span>Tetikus bidik</span><span>Roda zum</span><span>Klik serang</span><span>Q tukar senjata</span><span>G arahan</span><span>R Ribut Borang</span><span>Shift OT</span><span>F punch card</span>
     </div>
 
     <div id="toast" class="toast" role="status"></div>
@@ -125,7 +121,9 @@
     <ol>
       <li>Semak satu fail setiap gelombang. Tekan <b>1</b> atau <b>2</b> untuk memilih tindakan. Sasaran anda ialah enam fail disemak.</li>
       <li>Gunakan <b>WASD</b> untuk bergerak. Bidik dengan tetikus dan <b>klik</b> tiga kali berturut-turut untuk menumbuk kiri, menumbuk kanan dan menendang. Tekan <b>R</b> untuk melancarkan Ribut Borang.</li>
-      <li>Berjalan melintasi bonus untuk mengambilnya. Rekod memberi 1 mata, minuman memulihkan 10 tenaga dan kad OT menyediakan pecutan serta memendekkan masa menunggu R sebanyak 3.5 saat.</li>
+      <li>Tekan <b>Q</b> untuk tukar senjata. Klik untuk menyerang dengan tangan, menghayun fail ke arah kumpulan atau membidik musuh jauh dengan pen.</li>
+      <li><b>G</b> mengaktifkan Arahan Pengurus. Semua serangan termasuk Ribut Borang menjadi 50% lebih kuat selama 8 saat. Setiap jawapan betul memberi 1 cas dan memulihkan sehingga 15 HP. Tekan <b>M</b> untuk mematikan atau menghidupkan bunyi.</li>
+      <li>Berjalan melintasi bonus untuk mengambilnya. Rekod memberi 1 mata, minuman memulihkan sehingga 10 HP dan kad OT menyediakan pecutan serta memendekkan masa menunggu R sebanyak 3.5 saat.</li>
       <li>Lindungi empat kabinet rekod dan bertahan selama enam gelombang. Baca ulasan kes dalam laporan akhir.</li>
     </ol>
     <p>Zombi melambangkan masalah seperti rekod tidak lengkap dan caruman tertunggak. Senjata dan pertempuran ialah unsur fantasi. Pegawai sebenar menjalankan pemeriksaan, menyiasat aduan dan membantu majikan.</p>

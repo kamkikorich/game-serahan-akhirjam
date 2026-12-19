@@ -1,14 +1,9 @@
 import * as THREE from 'three';
 import {sunlight} from './sunlight.js';
 
-// The binder uses the same shoulder pivot and rotation as the player's right arm.
 export function caseBinder(){
-  const joint=new THREE.Group();
-  joint.position.set(0,1.38,.03);
   const cover=new THREE.Group();
-  cover.position.set(.277,1.008-1.38,.422-.03);
-  cover.rotation.set(-.14,.93,-.24);
-  joint.add(cover);
+  cover.rotation.y=Math.PI;
   const card=document.createElement('canvas');
   card.width=384; card.height=512;
   const c=card.getContext('2d');
@@ -39,5 +34,5 @@ export function caseBinder(){
     if(side<0)label.rotation.y=Math.PI;
     part(.046,.084,.004,.384,.105+side*.09,0,side<0?0xffbd3b:0x1b787a);
   }
-  return joint;
+  return cover;
 }

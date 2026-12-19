@@ -1,0 +1,36 @@
+import puppeteer from 'puppeteer-core';
+import assert from 'node:assert/strict';
+import {cases} from '../src/game/missions.js';
+const url='http://localhost:4173/';
+const b=await puppeteer.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--use-angle=swiftshader','--ozone-platform=x11','--no-sandbox']});
+try{
+ const p=await b.newPage(),errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ await p.setRequestInterception(true); const body=(await import("node:fs")).readFileSync("kongsi/Misi-Lindungi-Pekerja.html");p.on("request",r=>r.url().startsWith(url)?r.respond({contentType:"text/html",body}):r.continue());
+ await p.setViewport({width:800,height:600,deviceScaleFactor:0.5});
+ await p.setOfflineMode(true);
+ await p.goto(url);
+ await p.waitForFunction(()=>window.__SERAHAN__?.ready);
+ await p.click('#start-button');
+ const check=fn=>p.waitForFunction(fn,{timeout:60000});
+ await check(()=>window.__SERAHAN__.state==='playing');
+ await p.evaluate(()=>{const t=window.__SERAHAN_TEST__;t.skipPrelude();t.stopWaves();t.setInvincible()});
+ await p.mouse.move(400,110);
+ await p.keyboard.press('q');
+ await check(()=>window.__SERAHAN__.weapon==='Fail');
+ await p.keyboard.press('g');
+ await check(()=>window.__SERAHAN__.boost===1.5);
+ assert.equal((await p.evaluate(()=>window.__SERAHAN_TEST__.audioState())).state,"running");
+ await p.keyboard.press('q');
+ await check(()=>window.__SERAHAN__.weapon==='Pen');
+ await p.keyboard.press('m');
+ await check(()=>document.querySelector('#sound-state').textContent.includes('Senyap'));
+ await p.evaluate(()=>window.__SERAHAN_TEST__.spawnOne(4));
+ await check(()=>window.__SERAHAN__.zombies===1);
+ await p.mouse.click(400,90);
+ await check(()=>window.__SERAHAN__.zombies===0);
+ await p.keyboard.press(String(cases[0].answer+1));
+ await check(()=>window.__SERAHAN__.orders===1);
+ assert.deepEqual(errors,[]); console.log("PASS audio, weapons, manager boost and recharge");
+} finally{await b.close()}

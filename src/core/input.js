@@ -1,7 +1,7 @@
 const GAME_KEYS = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD',
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-  'KeyR', 'KeyF', 'ShiftLeft', 'ShiftRight', 'Space',
+  'KeyQ', 'KeyG', 'KeyM', 'KeyR', 'KeyF', 'ShiftLeft', 'ShiftRight', 'Space',
 ]);
 
 function deadzone(value, zone = 0.16) {
@@ -111,6 +111,9 @@ export class InputController {
       pointerY: this.pointer.y,
       pointerActive: this.pointer.active,
       attack: this.attackQueued > 0 || padAttack,
+      switchWeapon: this.pressed.has('KeyQ'),
+      order: this.pressed.has('KeyG'),
+      mute: this.pressed.has('KeyM'),
       clicks: this.attackQueued,
       aoe: this.pressed.has('KeyR') || padAoe,
       checkpoint: this.pressed.has('KeyF') || padCheckpoint,

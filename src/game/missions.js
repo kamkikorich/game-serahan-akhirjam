@@ -94,13 +94,14 @@ export class MissionDesk {
       return;
     }
     this.done.add(this.index);
+    this.game.player.orders++;
     this.game.player.heal(15);
     this.game.player.aoeCooldown=0;
     this.game.audio.checkpoint();
     this.panel.classList.add('resolved');
     this.panel.querySelector('header').textContent='DISEMAK   ·   '+this.done.size+'/6 FAIL';
     this.panel.querySelector('p').textContent=item.note;
-    hint.textContent='Tenaga +15   ·   Ribut Borang tersedia';
+    hint.textContent='+15 HP · R sedia · +1 Arahan Pengurus (G)';
     this.buttons.forEach(button=>button.hidden=true);
     this.closeTimer=setTimeout(()=>this.panel.hidden=true,8000);
   }

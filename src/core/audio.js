@@ -7,6 +7,7 @@ export class AudioEngine {
     this.hordeOscB = null;
     this.hordeFilter = null;
     this.ambientGain = null;
+    this.muted = false;
     this.enabled = false;
   }
 
@@ -26,6 +27,79 @@ export class AudioEngine {
     this.createAmbientBed();
     this.enabled = true;
     if (this.ctx.state === 'suspended') await this.ctx.resume().catch(() => {});
+  }
+
+  toggleMute() {
+    this.muted=!this.muted;
+    if(this.master) this.master.gain.setTargetAtTime(this.muted ? 0 : .24,this.ctx.currentTime,.015);
+  }
+
+  note(hz, length, volume, delay=0, type='sine', endHz=hz) {
+    if(!this.enabled || this.muted) return;
+    const t=this.ctx.currentTime+delay;
+    const osc=this.ctx.createOscillator(), envelope=this.ctx.createGain();
+    osc.type=type;
+    osc.frequency.setValueAtTime(hz,t);
+    osc.frequency.exponentialRampToValueAtTime(endHz,t+length);
+    envelope.gain.setValueAtTime(.0001,t);
+    envelope.gain.exponentialRampToValueAtTime(volume,t+.009);
+    envelope.gain.exponentialRampToValueAtTime(.0001,t+length);
+    osc.connect(envelope).connect(this.master);
+    osc.start(t);
+    osc.stop(t+length+.01);
+  }
+
+  cue(name) {
+    const notes={
+      swap:[392,523], pickup:[659,988], order:[294,440,587,740,880],
+      victory:[294,370,440,587,880], loss:[294,277,220,147]
+    }[name];
+    notes.forEach((hz,i)=>this.note(hz,.32,.22,i*.085,'triangle'));
+  }
+
+  strike(weapon) {
+    if(weapon===0) this.stamp();
+    if(weapon===1) {
+      this.paperThrow();
+      this.note(165,.21,.45,.04,'sine',42);
+    }
+    if(weapon===2) {
+      this.note(1620,.13,.18,0,'triangle',320);
+      this.burst({duration:.05,frequency:2700,gain:.1});
+    }
+  }
+
+  beginScore(player) {
+    clearInterval(this.musicTimer);
+    if(!this.enabled) return;
+    let beat=0,next=this.ctx.currentTime;
+    // Schedule eighth notes against the audio clock independently of rendering.
+    const schedule=()=>{
+      const now=this.ctx.currentTime;
+      if(next<now) next=now;
+      while(next<now+.18){
+        const i=beat%16, root=[73.42,58.27,65.41,55][Math.floor(beat/16)%4];
+        const delay=next-now, urgent=player.integrity<=30;
+        if(i%4===0 || i===7) this.note(118,.19,.32,delay,'sine',38);
+        if(i%4===2) this.note(1850,.035,.035,delay,'triangle',850);
+        if([0,3,6,8,11,14].includes(i)) this.note(root*(i===11?2:1),.38,.19,delay,'triangle');
+        const melody=[2,3,4,4.5,3,2.67,3,4];
+        if(i%4===1 || (player.orderTime>0 && i%2===1)){
+          this.note(root*melody[i>>1]*2,.42,.095,delay);
+        }
+        if(urgent && (i===0 || i===1 || i===8 || i===9)) this.note(90,.18,.44,delay,'sine',49);
+        next+=30/(player.orderTime>0 ? 132 : urgent ? 120 : 104);
+        beat++;
+      }
+    };
+    schedule();
+    this.musicTimer=setInterval(schedule,65);
+  }
+
+  endScore(victory) {
+    clearInterval(this.musicTimer);
+    if(this.hordeGain) this.hordeGain.gain.setTargetAtTime(0,this.ctx.currentTime,.06);
+    this.cue(victory?'victory':'loss');
   }
 
   createHordeVoice() {

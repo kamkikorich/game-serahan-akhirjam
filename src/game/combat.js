@@ -1,3 +1,4 @@
+import {caseBinder} from './binder.js';
 import * as THREE from 'three';
 
 export function buildCombat(group, body) {
@@ -33,18 +34,31 @@ export function buildCombat(group, body) {
     part(fist,sphere,skin,-side*.037,-.003,.046,.036,.05,.03);
     return {upper,elbow,fist,side};
   });
+  const grip=arms[0].fist;
+  const folder=caseBinder();
+
+  const pen=new THREE.Group();
+  const ink=new THREE.MeshStandardMaterial({color:0x1853ae,metalness:.35});
+  const brass=new THREE.MeshStandardMaterial({color:0xffbf45,metalness:.5});
+  part(pen,new THREE.CylinderGeometry(.032,.032,.52,12),ink,0,-.15,0);
+  part(pen,new THREE.CylinderGeometry(.036,.036,.05,12),brass,0,-.37,0);
+  part(pen,new THREE.CylinderGeometry(.034,.003,.12,12),brass,0,-.47,0);
+  part(pen,new THREE.BoxGeometry(.012,.17,.023),brass,.038,.025,0);
+  grip.add(folder,pen);
   const glow=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
   const arcs=[0,1,2].map(()=>{
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.45,.014,6,48,4.9),glow);
     group.add(ring);
     return ring;
   });
-  return (time,walk,move,hit,chamber,storm,sprint)=>{
+  return (time,walk,move,hit,chamber,storm,sprint,weapon,order)=>{
+    folder.visible=weapon===1;
+    pen.visible=weapon===2;
     const kick=move===2;
     const twist=kick ? -.28*hit : (move===0?-1:1)*.58*hit;
     shoulders.rotation.y=twist;
-    const energy=Math.max(storm,sprint);
-    glow.color.setHex(storm>0 ? 0x53eaff : 0xffb124);
+    const energy=Math.max(storm,sprint,order ? .9 : 0);
+    glow.color.setHex(order ? 0xd28aff : storm>0 ? 0x53eaff : 0xffb124);
     glow.opacity=.86*energy;
     body.material.emissive.copy(glow.color);
     body.material.emissiveIntensity=energy*(.26+.11*Math.sin(time*17));
@@ -63,8 +77,10 @@ export function buildCombat(group, body) {
       const reach=!kick && side===(move===0?1:-1) ? hit : 0;
       upper.rotation.set(-.36-.28*walk*side-1.18*reach+.35*chamber+.4*hit*(kick?1:0)-storm,
         side*(.18*reach-.14),side*(.14+.94*storm+.25*hit),'YXZ');
+      if(side===-1 && weapon===1) upper.rotation.y+=.82*Math.sin(hit*Math.PI);
       elbow.rotation.x=-1.76+1.68*reach+.72*storm*(1-reach);
-      fist.rotation.y=side*reach*1.4;
+      fist.rotation.y=weapon ? 0 : side*reach*1.4;
+      fist.rotation.x=weapon===2 ? .5*(1-reach) : 0;
     }
     return twist;
   };

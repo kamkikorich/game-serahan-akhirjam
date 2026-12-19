@@ -4,6 +4,12 @@ import { officeWorker, rigFigure } from './figures.js';
 import * as THREE from 'three';
 import { GAME, WORLD } from './config.js';
 
+export const weapons = [
+  {name:'Tangan', range:GAME.stampRange, arc:GAME.stampArc, damage:GAME.stampDamage, cooldown:GAME.stampCooldown, color:0xffbf31},
+  {name:'Fail', range:3.5, arc:Math.PI*1.12, damage:80, cooldown:.64, color:0xff7449},
+  {name:'Pen', range:6, arc:.36, damage:46, cooldown:.24, color:0x67deff},
+];
+
 export class Player {
   constructor(scene) {
     this.group = new THREE.Group();
@@ -19,6 +25,10 @@ export class Player {
     this.stampCooldown = 0;
     this.move=-1;
     this.pendingHits=0;
+    this.weaponIndex=0;
+    this.attackDuration=GAME.stampCooldown;
+    this.orders=1;
+    this.orderTime=0;
     this.aoeCooldown = 0;
     this.checkpoint = { x: 0, z: 10.5, label: 'Kaunter' };
     this.checkpointArmed = false;
@@ -64,6 +74,10 @@ export class Player {
     this.stampCooldown = 0;
     this.move=-1;
     this.pendingHits=0;
+    this.weaponIndex=0;
+    this.attackDuration=GAME.stampCooldown;
+    this.orders=1;
+    this.orderTime=0;
     this.aoeCooldown = 0;
     this.checkpoint = { x: position.x, z: position.z, label: 'Kaunter' };
     this.checkpointArmed = false;
@@ -96,6 +110,7 @@ export class Player {
       this.yaw = Math.atan2(aimPoint.x - this.position.x, aimPoint.z - this.position.z);
     }
 
+    this.orderTime=Math.max(0,this.orderTime-dt);
     this.stampCooldown = Math.max(0, this.stampCooldown - dt);
     this.aoeCooldown = Math.max(0, this.aoeCooldown - dt);
     this.syncMesh(performance.now() / 1000, input);
@@ -108,7 +123,7 @@ export class Player {
     const stride = input ? Math.min(1, Math.hypot(input.moveX, input.moveZ)) : 0;
     this.pose.time.value = time * 10;
     this.pose.stride.value = stride;
-    const phase=1-this.stampCooldown/GAME.stampCooldown;
+    const phase=this.move<0 ? 1 : 1-this.stampCooldown/this.attackDuration;
     const hit=Math.sin(Math.PI*Math.min(1,phase*1.12))**2;
     const chamber=this.move===2 ? Math.sin(phase*Math.PI*2)**2*(1-hit) : 0;
     const storm=Math.sin(Math.PI*Math.min(1,(GAME.aoeCooldown-this.aoeCooldown)/.8));
@@ -117,10 +132,20 @@ export class Player {
     this.pose.kick.value=this.move===2 ? hit : 0;
     this.pose.chamber.value=chamber;
     this.pose.twist.value=this.combat(time,Math.sin(time*10)*this.pose.stride.value,
-      this.move,hit,chamber,storm<.001?0:storm,sprint);
+      this.move,hit,chamber,storm<.001?0:storm,sprint,this.weaponIndex,this.orderTime>0);
     this.group.rotation.x=.13*sprint+.13*hit-.29*this.pose.kick.value;
     this.group.position.y = Math.abs(Math.sin(time * 10)) * 0.035 * stride;
     this.group.rotation.z = stride * Math.sin(time * 10) * 0.035;
+  }
+
+  get weapon() { return weapons[this.weaponIndex]; }
+
+  get boost() { return this.orderTime>0 ? 1.5 : 1; }
+
+  switchWeapon() {
+    this.weaponIndex=(this.weaponIndex+1)%weapons.length;
+    this.pendingHits=0;
+    this.move=-1;
   }
 
   canStamp() {
@@ -128,8 +153,9 @@ export class Player {
   }
 
   useStamp() {
-    this.move=(this.move+1)%3;
-    this.stampCooldown = GAME.stampCooldown;
+    this.move=this.weaponIndex ? 1 : (this.move+1)%3;
+    this.attackDuration=this.weapon.cooldown;
+    this.stampCooldown=this.attackDuration;
   }
 
   canAoe() {

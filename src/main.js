@@ -194,10 +194,19 @@ class Game {
       new THREE.RingGeometry(.92, 1, 48, 1, -Math.PI/2-GAME.stampArc/2, GAME.stampArc),
       new THREE.MeshBasicMaterial({ color: 0xffbf31, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }),
     );
+    this.attackShapes=new Map();
+    this.attackShapes.set(GAME.stampArc,this.stampRing.geometry);
+    this.attackRange=GAME.stampRange;
     this.stampRing.rotation.order='YXZ';
     this.stampRing.rotation.x = -Math.PI / 2;
     this.stampRing.position.y = 0.045;
     this.scene.add(this.stampRing);
+    this.inkTrail=new THREE.Mesh(
+      new THREE.BoxGeometry(.045,.045,1).translate(0,0,.5),
+      new THREE.MeshBasicMaterial({transparent:true,depthWrite:false})
+    );
+    this.inkTrail.visible=false;
+    this.scene.add(this.inkTrail);
 
     this.aoeRing = new THREE.Mesh(
       new THREE.RingGeometry(0.88, 1, 64),
@@ -265,7 +274,10 @@ class Game {
     this.hud.showGameOver(false);
     this.hud.setSeed(this.seed);
     this.menuDirty = true;
-    if (!auto) this.audio.start();
+    if (!auto) {
+      this.audio.start();
+      this.audio.beginScore(this.player);
+    }
 
     if (benchmarkMode) {
       this.director.phase = 'benchmark';
@@ -287,6 +299,7 @@ class Game {
 
   finishRun(victory) {
     if (this.state !== 'playing') return;
+    this.audio.endScore(victory);
     this.state = 'gameover';
     this.director.phase = 'ended';
     this.hud.setPrelude(false);
@@ -314,6 +327,22 @@ class Game {
 
   handleActions(inputState) {
     const player=this.player;
+    if(inputState.mute) this.audio.toggleMute();
+    if(inputState.switchWeapon){
+      player.switchWeapon();
+      this.audio.cue('swap');
+      this.hud.showToast(['Kombo tangan · 3 klik','Fail · hayunan lebar','Pen · serangan pantas jarak jauh'][player.weaponIndex]);
+    }
+    if(inputState.order){
+      if(player.orderTime>0) this.hud.showToast('Arahan Pengurus masih aktif');
+      else if(!player.orders) this.hud.showToast('Jawab kes dengan betul untuk dapatkan satu arahan');
+      else {
+        player.orders--;
+        player.orderTime=8;
+        this.audio.cue('order');
+        this.hud.showToast('Arahan Pengurus · serangan +50% selama 8 saat');
+      }
+    }
     player.pendingHits=Math.min(3,player.pendingHits+inputState.clicks);
     if ((player.pendingHits || inputState.attack) && player.canStamp()) {
       if(player.pendingHits) player.pendingHits--;
@@ -322,12 +351,27 @@ class Game {
         this.player.position.x,
         this.player.position.z,
         this.player.yaw,
-        GAME.stampRange,
-        GAME.stampArc,
-        GAME.stampDamage,
+        player.weapon.range,
+        player.weapon.arc,
+        player.weapon.damage*player.boost,
       );
       this.stampRing.rotation.y=this.player.yaw;
-      this.audio.stamp();
+      const {arc,range,color}=player.weapon;
+      if(!this.attackShapes.has(arc)){
+        this.attackShapes.set(arc,new THREE.RingGeometry(.92,1,48,1,-Math.PI/2-arc/2,arc));
+      }
+      this.attackRange=range;
+      this.stampRing.geometry=this.attackShapes.get(arc);
+      this.stampRing.material.color.setHex(player.orderTime>0 ? 0xd28aff : color);
+      this.inkTrail.visible=player.weaponIndex===2;
+      if(this.inkTrail.visible){
+        this.inkTrail.material.color.copy(this.stampRing.material.color);
+        this.inkTrail.position.copy(player.position);
+        this.inkTrail.position.y=1.22;
+        this.inkTrail.rotation.y=player.yaw;
+        this.inkTrail.scale.z=range;
+      }
+      this.audio.strike(player.weaponIndex);
       this.input.pulse(85, result.hits ? 0.48 : 0.24);
       this.shake = Math.max(this.shake, result.hits ? 0.22 : 0.1);
       this.stampEffect = 0.22;
@@ -346,7 +390,7 @@ class Game {
           this.player.position.x,
           this.player.position.z,
           GAME.aoeRadius,
-          GAME.aoeDamage,
+          GAME.aoeDamage*player.boost,
         );
         this.papers.burst(this.player.position.x, this.player.position.z, 22);
         this.audio.paperThrow();
@@ -408,6 +452,7 @@ class Game {
   }
 
   handlePickups(collected) {
+    if(collected.length) this.audio.cue('pickup');
     for (const item of collected) {
       if (item.type === 0) {
         this.rescuedForms += 1;
@@ -418,7 +463,7 @@ class Game {
       } else if (item.type === 1) {
         const before=this.player.integrity;
         this.player.heal(10);
-        this.hud.showToast('Minuman · tenaga +'+Math.round(this.player.integrity-before));
+        this.hud.showToast('Minuman · HP +'+Math.round(this.player.integrity-before));
       } else {
         this.player.otCooldown = 0;
         this.player.aoeCooldown = Math.max(0, this.player.aoeCooldown - 3.5);
@@ -433,9 +478,11 @@ class Game {
       const n = 1 - this.stampEffect / 0.22;
       this.stampRing.position.x = this.player.position.x;
       this.stampRing.position.z = this.player.position.z;
-      this.stampRing.scale.setScalar(.65 + (GAME.stampRange-.65)*n);
+      this.stampRing.scale.setScalar(.65 + (this.attackRange-.65)*n);
+      this.inkTrail.material.opacity=1-n;
       this.stampRing.material.opacity = (1 - n) * 0.42;
     } else {
+      this.inkTrail.visible=false;
       this.stampRing.material.opacity = 0;
     }
 
@@ -562,6 +609,10 @@ class Game {
   }
 
   updatePublicState() {
+    this.publicState.hp=this.player.integrity;
+    this.publicState.weapon=this.player.weapon.name;
+    this.publicState.orders=this.player.orders;
+    this.publicState.boost=this.player.boost;
     this.publicState.casesReviewed=this.missions.done.size;
     this.publicState.state = this.state;
     this.publicState.seed = this.seed;
