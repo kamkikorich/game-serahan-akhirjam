@@ -313,7 +313,10 @@ class Game {
   }
 
   handleActions(inputState) {
-    if (inputState.attack && this.player.canStamp()) {
+    const player=this.player;
+    player.pendingHits=Math.min(3,player.pendingHits+inputState.clicks);
+    if ((player.pendingHits || inputState.attack) && player.canStamp()) {
+      if(player.pendingHits) player.pendingHits--;
       this.player.useStamp();
       const result = this.zombies.damageInArc(
         this.player.position.x,
@@ -324,7 +327,6 @@ class Game {
         GAME.stampDamage,
       );
       this.stampRing.rotation.y=this.player.yaw;
-      this.audio.paperThrow();
       this.audio.stamp();
       this.input.pulse(85, result.hits ? 0.48 : 0.24);
       this.shake = Math.max(this.shake, result.hits ? 0.22 : 0.1);
@@ -414,12 +416,13 @@ class Game {
         this.bestStreak = Math.max(this.bestStreak, this.streak);
         this.hud.showToast('Rekod diselamatkan · +1 mata');
       } else if (item.type === 1) {
+        const before=this.player.integrity;
         this.player.heal(10);
-        this.hud.showToast('Minuman hangat · tenaga +10');
+        this.hud.showToast('Minuman · tenaga +'+Math.round(this.player.integrity-before));
       } else {
         this.player.otCooldown = 0;
         this.player.aoeCooldown = Math.max(0, this.player.aoeCooldown - 3.5);
-        this.hud.showToast('Punch OT · cooldown dipendekkan');
+        this.hud.showToast('Kad OT · pecut sedia · masa tunggu R −3.5 s');
       }
     }
   }

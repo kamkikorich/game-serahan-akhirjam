@@ -225,6 +225,7 @@ export function officeWorker(infected, distant = false) {
     if (!distant) add(tube(0.071, 0.072, 0.056), 0x292c30, s * 0.096, 0.114, 0, 0.08, 0, s);
     add(oval(0.077, 0.076, 0.143), dark, s * 0.096, 0.075, 0.054, 0, 0, s);
     if (!distant) add(oval(0.079, 0.027, 0.149), 0x121011, s * 0.096, 0.032, 0.054, 0, 0, s);
+    if (!infected) continue;
     const arm = s * 2,
       tilt = infected ? (s > 0 ? 1.4 : 1.02) : s > 0 ? 0.29 : 0.14;
     const sy = 1.365,
@@ -295,7 +296,7 @@ export function officeWorker(infected, distant = false) {
   return mergeGeometries(parts, false);
 }
 export function rigFigure(mesh, infected) {
-  const pose = { time: { value: 0 }, stride: { value: 1 }, stamp: { value: 0 }, sweep: {value:0} };
+  const pose = { time: { value: 0 }, stride: { value: 1 }, kick:{value:0}, chamber:{value:0}, twist:{value:0} };
   mesh.material.map = staffMap;
   mesh.material.roughness = 0.74;
   mesh.castShadow = true;
@@ -305,7 +306,7 @@ export function rigFigure(mesh, infected) {
       Object.assign(shader.uniforms, pose);
       if (material === mesh.material) sunlight(shader);
       shader.vertexShader =
-        'attribute float workerId; attribute float limb; uniform float time, stride, stamp, sweep;\n' +
+        'attribute float workerId; attribute float limb; uniform float time, stride, kick, chamber, twist;\n' +
         shader.vertexShader.replace(
           '#include <begin_vertex>',
           `
@@ -335,13 +336,17 @@ export function rigFigure(mesh, infected) {
           #ifdef USE_INSTANCING
           if(!leg) angle+=sin(workerId*3.71+limb)*.34;
           #endif
-          if(limb>1.5) angle-=stamp;
+          if(limb==1.){
+            float bend=chamber*1.42;
+            if(position.y<.44) transformed.yz=mat2(cos(bend),sin(bend),-sin(bend),cos(bend))*(transformed.yz-vec2(.44,0.))+vec2(.44,0.);
+            angle-=1.65*kick+1.23*chamber;
+          }
           vec2 pivot=leg?vec2(.86,0.):vec2(1.38,${infected ? '.17' : '.03'});
           float c=cos(angle),s=sin(angle);
           transformed.yz=mat2(c,s,-s,c)*(transformed.yz-pivot)+pivot;
-          if(limb>1.5){
-            transformed.xz=mat2(cos(sweep),-sin(sweep),sin(sweep),cos(sweep))*(transformed.xz-vec2(.23,.03))+vec2(.23,.03);
-          }
+        } else if(abs(limb)<.5){
+          float turn=twist*smoothstep(.87,1.32,position.y);
+          transformed.xz=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*transformed.xz;
         }`,
         );
     };

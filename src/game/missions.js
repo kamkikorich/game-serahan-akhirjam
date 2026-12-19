@@ -76,7 +76,7 @@ export class MissionDesk {
     this.panel.classList.remove('resolved');
     this.panel.querySelector('header').textContent='FAIL KNG / 0'+(index+1)+'   ·   '+this.done.size+'/6 DISEMAK';
     this.panel.querySelector('p').textContent=item.question;
-    this.panel.querySelector('small').textContent='Pilih 1 atau 2 untuk semak kes.';
+    this.panel.querySelector('small').textContent='Tekan 1 atau 2 di sini. Barang di lantai cuma bonus.';
     this.buttons.forEach((button,i)=>{
       button.hidden=false;
       button.disabled=false;

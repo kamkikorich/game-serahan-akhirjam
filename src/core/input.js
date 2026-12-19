@@ -14,7 +14,7 @@ export class InputController {
     this.keys = new Set();
     this.pressed = new Set();
     this.pointer = { x: innerWidth / 2, y: innerHeight / 2, active: false };
-    this.attackQueued = false;
+    this.attackQueued = 0;
     this.prevPadButtons = new Map();
     this.activePad = null;
 
@@ -39,14 +39,14 @@ export class InputController {
       this.pointer.x = event.clientX;
       this.pointer.y = event.clientY;
       this.pointer.active = true;
-      if (event.button === 0) this.attackQueued = true;
+      if (event.button === 0) this.attackQueued = Math.min(3, this.attackQueued + 1);
     });
 
     canvas.addEventListener('contextmenu', (event) => event.preventDefault());
     window.addEventListener('blur', () => {
       this.keys.clear();
       this.pressed.clear();
-      this.attackQueued = false;
+      this.attackQueued = 0;
     });
   }
 
@@ -110,7 +110,8 @@ export class InputController {
       pointerX: this.pointer.x,
       pointerY: this.pointer.y,
       pointerActive: this.pointer.active,
-      attack: this.attackQueued || padAttack,
+      attack: this.attackQueued > 0 || padAttack,
+      clicks: this.attackQueued,
       aoe: this.pressed.has('KeyR') || padAoe,
       checkpoint: this.pressed.has('KeyF') || padCheckpoint,
       sprintPressed: this.pressed.has('ShiftLeft') || this.pressed.has('ShiftRight') || padSprint,
@@ -118,7 +119,7 @@ export class InputController {
       gamepadActive: !!pad,
     };
 
-    this.attackQueued = false;
+    this.attackQueued = 0;
     this.pressed.clear();
     return state;
   }

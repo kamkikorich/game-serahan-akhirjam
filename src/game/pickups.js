@@ -8,11 +8,45 @@ const TYPE = {
   OT: 2,
 };
 
-const COLORS = [0xd8d0bd, 0x9fb8a5, 0xffbf31];
+const COLORS = [0x8cdcff, 0x58ffad, 0xffbf31];
+const names = ['▤  Rekod  +1 mata','✚  Minuman  +10 tenaga','ϟ  Kad OT  •  Pecut + R −3.5 s'];
+
+function makeLabel(type) {
+  const canvas=document.createElement('canvas');
+  canvas.width=512;
+  canvas.height=96;
+  const ctx=canvas.getContext('2d');
+  const color='#'+COLORS[type].toString(16);
+  ctx.font='bold 32px sans-serif';
+  ctx.textAlign='center';
+  const w=Math.min(500,ctx.measureText(names[type]).width+46);
+  ctx.fillStyle='#071719';
+  ctx.strokeStyle=color;
+  ctx.lineWidth=4;
+  ctx.beginPath();
+  ctx.roundRect(256-w/2,4,w,66,16);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle=color;
+  ctx.fillText(names[type],256,48,w-26);
+  ctx.beginPath();
+  ctx.moveTo(242,71); ctx.lineTo(270,71); ctx.lineTo(256,93); ctx.fill();
+  const map=new THREE.CanvasTexture(canvas);
+  map.colorSpace=THREE.SRGBColorSpace;
+  return new THREE.SpriteMaterial({map,depthWrite:false,transparent:true});
+}
 
 export class PickupSystem {
   constructor(scene, max = 36) {
     this.max = max;
+    const materials=names.map((_,i)=>makeLabel(i));
+    this.markers=Array.from({length:max},()=>{
+      const marker=new THREE.Sprite(materials[0]);
+      marker.visible=false;
+      scene.add(marker);
+      return marker;
+    });
+    this.materials=materials;
     this.mesh = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.54, 0.035, 0.72),
       new THREE.MeshStandardMaterial({ color: 0xffffff, map:formMap(), roughness: 0.62, metalness: 0.02 }),
@@ -39,6 +73,7 @@ export class PickupSystem {
 
   resetLayout(seed, world) {
     this.active.fill(0);
+    for(const marker of this.markers) marker.visible=false;
     const rng = new SeededRandom(hash32(seed ^ 0x51ca1));
     let h = seed >>> 0;
     const count = Math.min(this.max, 26);
@@ -58,6 +93,7 @@ export class PickupSystem {
       this.z[i] = z;
       this.phase[i] = rng.next();
       this.active[i] = 1;
+      this.markers[i].material=this.materials[this.type[i]];
       h = hash32((h ^ Math.round(x * 100) ^ (Math.round(z * 100) << 8) ^ this.type[i]) >>> 0);
       this.mesh.setColorAt(i, new THREE.Color(COLORS[this.type[i]]));
     }
@@ -72,6 +108,13 @@ export class PickupSystem {
     for (let i = 0; i < this.max; i += 1) {
       if (!this.active[i]) continue;
       const dist = Math.hypot(this.x[i] - playerPos.x, this.z[i] - playerPos.z);
+      const marker=this.markers[i];
+      marker.visible=dist>=.78 && dist<8;
+      if(marker.visible){
+        marker.position.set(this.x[i],.64+.06*Math.sin(time*3),this.z[i]);
+        const width=Math.min(3.8,1.85+dist*.27);
+        marker.scale.set(width,width*96/512,1);
+      }
       if (dist < 0.78) {
         this.active[i] = 0;
         collected.push({ type: this.type[i], x: this.x[i], z: this.z[i] });

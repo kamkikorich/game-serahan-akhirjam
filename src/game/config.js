@@ -49,10 +49,10 @@ export const WAVES = cases.map((item,index)=>({
 }));
 
 export const PRELUDE_LINES = [
- {start:0,end:5200,text:'Arahan KNG / 01. Sebagai pegawai pemeriksa, semak enam fail untuk menjaga kepentingan pekerja.'},
- {start:5200,end:10400,text:'Zombi melambangkan risiko seperti rekod tidak lengkap dan caruman tertunggak. Majikan dan pekerja ialah pihak yang anda bantu.'},
+ {start:0,end:5200,text:'Kes muncul sendiri. Jawab 1 atau 2 setiap gelombang. Anda tidak perlu mencari fail di lantai.'},
+ {start:5200,end:10400,text:'Bonus pilihan • Lintas rekod untuk mata, minuman untuk tenaga atau kad OT untuk guna kuasa lebih cepat.'},
  {start:10400,end:15800,text:'Setiap gelombang membuka satu kes. Tekan 1 atau 2 untuk memilih tindakan dan baca sebabnya.'},
- {start:15800,end:20600,text:'Klik untuk menghayun Fail Pemeriksaan. Tekan R untuk melancarkan Ribut Borang apabila dikepung.'},
+ {start:15800,end:20600,text:'Klik 3 kali untuk tumbuk kiri, tumbuk kanan dan tendang. Tekan R bila dikepung atau Shift untuk memecut.'},
  {start:20600,end:24000,text:'Lindungi empat kabinet rekod dan bertahan hingga laporan akhir. Sasaran anda ialah enam fail disemak.'},
 ];
 

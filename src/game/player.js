@@ -1,4 +1,4 @@
-import {caseBinder} from './binder.js';
+import {buildCombat} from './combat.js';
 import { contactShadows } from './sunlight.js';
 import { officeWorker, rigFigure } from './figures.js';
 import * as THREE from 'three';
@@ -17,6 +17,8 @@ export class Player {
     this.otTime = 0;
     this.otCooldown = 0;
     this.stampCooldown = 0;
+    this.move=-1;
+    this.pendingHits=0;
     this.aoeCooldown = 0;
     this.checkpoint = { x: 0, z: 10.5, label: 'Kaunter' };
     this.checkpointArmed = false;
@@ -27,8 +29,7 @@ export class Player {
     const mesh = new THREE.Mesh(officeWorker(false), new THREE.MeshStandardMaterial({ vertexColors: true }));
     this.pose = rigFigure(mesh, false);
     this.group.add(mesh);
-    this.binder=caseBinder();
-    this.group.add(this.binder);
+    this.combat=buildCombat(this.group,mesh);
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.51, 0.535, 48),
       new THREE.MeshBasicMaterial({ color: 0xffbd42 }),
@@ -61,6 +62,8 @@ export class Player {
     this.otTime = 0;
     this.otCooldown = 0;
     this.stampCooldown = 0;
+    this.move=-1;
+    this.pendingHits=0;
     this.aoeCooldown = 0;
     this.checkpoint = { x: position.x, z: position.z, label: 'Kaunter' };
     this.checkpointArmed = false;
@@ -106,13 +109,16 @@ export class Player {
     this.pose.time.value = time * 10;
     this.pose.stride.value = stride;
     const phase=1-this.stampCooldown/GAME.stampCooldown;
-    const lift=Math.sin(Math.PI*phase);
-    const sweep=Math.sin(phase*Math.PI*2)*lift*1.46;
-    this.pose.stamp.value=lift*.94;
-    this.pose.sweep.value=sweep;
-    this.binder.position.x=.23*(1-Math.cos(sweep));
-    this.binder.position.z=.03+.23*Math.sin(sweep);
-    this.binder.rotation.set(-.19*stride*Math.sin(this.pose.time.value)-this.pose.stamp.value,sweep,0,'YXZ');
+    const hit=Math.sin(Math.PI*Math.min(1,phase*1.12))**2;
+    const chamber=this.move===2 ? Math.sin(phase*Math.PI*2)**2*(1-hit) : 0;
+    const storm=Math.sin(Math.PI*Math.min(1,(GAME.aoeCooldown-this.aoeCooldown)/.8));
+    const sprint=this.otTime>0 ? .78 : 0;
+    this.pose.stride.value*=1-Math.max(hit,chamber);
+    this.pose.kick.value=this.move===2 ? hit : 0;
+    this.pose.chamber.value=chamber;
+    this.pose.twist.value=this.combat(time,Math.sin(time*10)*this.pose.stride.value,
+      this.move,hit,chamber,storm<.001?0:storm,sprint);
+    this.group.rotation.x=.13*sprint+.13*hit-.29*this.pose.kick.value;
     this.group.position.y = Math.abs(Math.sin(time * 10)) * 0.035 * stride;
     this.group.rotation.z = stride * Math.sin(time * 10) * 0.035;
   }
@@ -122,6 +128,7 @@ export class Player {
   }
 
   useStamp() {
+    this.move=(this.move+1)%3;
     this.stampCooldown = GAME.stampCooldown;
   }
 
