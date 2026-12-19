@@ -1,0 +1,150 @@
+import {caseBinder} from './binder.js';
+import { contactShadows } from './sunlight.js';
+import { officeWorker, rigFigure } from './figures.js';
+import * as THREE from 'three';
+import { GAME, WORLD } from './config.js';
+
+export class Player {
+  constructor(scene) {
+    this.group = new THREE.Group();
+    this.contact = contactShadows(scene, 1);
+    this.contact.count = 1;
+    this.buildMesh();
+    scene.add(this.group);
+    this.position = new THREE.Vector3(0, 0, 10.5);
+    this.yaw = Math.PI;
+    this.integrity = GAME.playerIntegrity;
+    this.otTime = 0;
+    this.otCooldown = 0;
+    this.stampCooldown = 0;
+    this.aoeCooldown = 0;
+    this.checkpoint = { x: 0, z: 10.5, label: 'Kaunter' };
+    this.checkpointArmed = false;
+    this.lastDamageAt = -Infinity;
+  }
+
+  buildMesh() {
+    const mesh = new THREE.Mesh(officeWorker(false), new THREE.MeshStandardMaterial({ vertexColors: true }));
+    this.pose = rigFigure(mesh, false);
+    this.group.add(mesh);
+    this.binder=caseBinder();
+    this.group.add(this.binder);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.51, 0.535, 48),
+      new THREE.MeshBasicMaterial({ color: 0xffbd42 }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.035;
+    this.group.add(ring);
+    const marker = new THREE.Mesh(new THREE.ConeGeometry(0.103, 0.23, 3), ring.material);
+    marker.rotation.x = Math.PI / 2;
+    marker.position.set(0, 0.04, 0.68);
+    this.group.add(marker);
+    this.pointer = new THREE.Mesh(
+      new THREE.ConeGeometry(0.14, 0.21, 5),
+      new THREE.MeshBasicMaterial({ color: 0xffb427, depthTest: false, transparent: true }),
+    );
+    this.pointer.position.y = 2.07;
+    this.pointer.rotation.z = Math.PI;
+    this.pointer.renderOrder = 10;
+    this.pointer.visible = false;
+    this.group.add(this.pointer);
+    const light = new THREE.PointLight(0xffe3c1, 2.3, 3.5);
+    light.position.set(0.9, 2.15, 0.6);
+    this.group.add(light);
+  }
+
+  reset(position = { x: 0, z: 10.5 }) {
+    this.position.set(position.x, 0, position.z);
+    this.yaw = Math.PI;
+    this.integrity = GAME.playerIntegrity;
+    this.otTime = 0;
+    this.otCooldown = 0;
+    this.stampCooldown = 0;
+    this.aoeCooldown = 0;
+    this.checkpoint = { x: position.x, z: position.z, label: 'Kaunter' };
+    this.checkpointArmed = false;
+    this.syncMesh(0);
+  }
+
+  update(dt, input, world, aimPoint) {
+    if (input.sprintPressed && this.otCooldown <= 0 && this.otTime <= 0) {
+      this.otTime = GAME.sprintDuration;
+    }
+
+    let speed = GAME.walkSpeed;
+    if (this.otTime > 0) {
+      speed = GAME.sprintSpeed;
+      this.otTime = Math.max(0, this.otTime - dt);
+      if (this.otTime === 0) this.otCooldown = GAME.sprintCooldown;
+    } else if (this.otCooldown > 0) {
+      this.otCooldown = Math.max(0, this.otCooldown - dt);
+    }
+
+    const nx = this.position.x + input.moveX * speed * dt;
+    const nz = this.position.z + input.moveZ * speed * dt;
+    const resolved = world.resolveXZ(nx, nz, WORLD.playerRadius);
+    this.position.x = resolved.x;
+    this.position.z = resolved.z;
+
+    if (input.aimStickX || input.aimStickZ) {
+      this.yaw = Math.atan2(input.aimStickX, input.aimStickZ);
+    } else if (aimPoint) {
+      this.yaw = Math.atan2(aimPoint.x - this.position.x, aimPoint.z - this.position.z);
+    }
+
+    this.stampCooldown = Math.max(0, this.stampCooldown - dt);
+    this.aoeCooldown = Math.max(0, this.aoeCooldown - dt);
+    this.syncMesh(performance.now() / 1000, input);
+  }
+
+  syncMesh(time, input = null) {
+    this.contact.position.set(this.position.x, -0.012, this.position.z);
+    this.group.position.copy(this.position);
+    this.group.rotation.y = this.yaw;
+    const stride = input ? Math.min(1, Math.hypot(input.moveX, input.moveZ)) : 0;
+    this.pose.time.value = time * 10;
+    this.pose.stride.value = stride;
+    const phase=1-this.stampCooldown/GAME.stampCooldown;
+    const lift=Math.sin(Math.PI*phase);
+    const sweep=Math.sin(phase*Math.PI*2)*lift*1.46;
+    this.pose.stamp.value=lift*.94;
+    this.pose.sweep.value=sweep;
+    this.binder.position.x=.23*(1-Math.cos(sweep));
+    this.binder.position.z=.03+.23*Math.sin(sweep);
+    this.binder.rotation.set(-.19*stride*Math.sin(this.pose.time.value)-this.pose.stamp.value,sweep,0,'YXZ');
+    this.group.position.y = Math.abs(Math.sin(time * 10)) * 0.035 * stride;
+    this.group.rotation.z = stride * Math.sin(time * 10) * 0.035;
+  }
+
+  canStamp() {
+    return this.stampCooldown <= 0;
+  }
+
+  useStamp() {
+    this.stampCooldown = GAME.stampCooldown;
+  }
+
+  canAoe() {
+    return this.aoeCooldown <= 0;
+  }
+
+  useAoe() {
+    this.aoeCooldown = GAME.aoeCooldown;
+  }
+
+  damage(amount, time) {
+    this.integrity = Math.max(0, this.integrity - amount);
+    this.lastDamageAt = time;
+  }
+
+  heal(amount) {
+    this.integrity = Math.min(GAME.playerIntegrity, this.integrity + amount);
+  }
+
+  otFraction() {
+    if (this.otTime > 0) return this.otTime / GAME.sprintDuration;
+    if (this.otCooldown > 0) return 0;
+    return 1;
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "serahan-akhir-jam",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SERAHAN AKHIR JAM — arena-wave WebGL horor-komedi pejabat",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "verify": "node scripts/verify-headless.mjs",
+    "kongsi": "npm run build && node scripts/pack-game.mjs"
+  },
+  "dependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.1.0",
+    "vite": "8.4.2"
+  }
+}

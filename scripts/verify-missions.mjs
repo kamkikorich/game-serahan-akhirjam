@@ -1,0 +1,55 @@
+import puppeteer from 'puppeteer-core';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+import {cases} from '../src/game/missions.js';
+const url=pathToFileURL(resolve('kongsi/Misi-Lindungi-Pekerja.html')).href;
+const b=await puppeteer.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/google-chrome-stable',args:['--use-angle=gl','--ozone-platform=x11','--no-sandbox']});
+try{
+ const p=await b.newPage(),errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
+ await p.setViewport({width:1440,height:900});
+ await p.setOfflineMode(true);
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const shot=name=>p.screenshot({path:'artifacts/'+name+'.jpg',quality:90});
+ await p.goto(url);
+ await p.waitForFunction(()=>window.__SERAHAN__?.ready);
+ await wait(400);
+ await shot('misi-menu');
+ await p.click('#read-brief');
+ await shot('arahan');
+ await p.keyboard.press('Escape');
+ await p.click('#start-button'); await wait(900);
+ await shot('misi-taklimat');
+ await p.click('#skip-prelude');
+ await wait(3100);
+ await shot('misi-kes');
+ await p.keyboard.press('2');
+ assert(await p.$eval('#case-panel button:nth-of-type(2)',e=>e.disabled));
+ await p.click('#case-panel button');
+ await wait(180);
+ assert.equal(await p.evaluate(()=>window.__SERAHAN__.casesReviewed),1);
+ await p.mouse.move(910,340);
+ await p.mouse.click(910,340);await wait(110);await shot('misi-hayun');
+ await p.evaluate(()=>{const t=window.__SERAHAN_TEST__;t.stopWaves();t.spawnOne(2.4)});
+ await wait(450);await p.mouse.click(720,200);await wait(490);await p.mouse.click(720,200);await wait(260);
+ assert.equal(await p.evaluate(()=>window.__SERAHAN__.zombies),0);
+ await p.goto(url+'?fast=1&verify=1&seed=123456');
+ await p.waitForFunction(()=>window.__SERAHAN__?.state==='playing');
+ await p.evaluate(()=>{window.__SERAHAN_TEST__.setInvincible();window.__SERAHAN_TEST__.skipPrelude()});
+ for(const [i,item] of cases.entries()){
+   await p.waitForFunction(n=>window.__SERAHAN__.wave===n,{timeout:12000},i+1);
+   await p.keyboard.press(String(item.answer+1));await wait(210);
+   assert.equal(await p.evaluate(()=>window.__SERAHAN__.casesReviewed),i+1);
+ }
+ await p.waitForFunction(()=>window.__SERAHAN__.state==='gameover',{timeout:12000});
+ assert.equal(await p.$eval('#case-score',e=>e.textContent),'6/6');
+ await wait(1150);await shot('misi-laporan');
+ await p.click('#review summary');assert.equal(await p.$$eval('#review li',els=>els.length),6);
+ await p.click('#restart-button');await wait(250);
+ assert.equal(await p.evaluate(()=>window.__SERAHAN__.casesReviewed),0);
+ assert.deepEqual(errors,[]);
+ console.log('PASS offline, binder, six cases, report, restart');
+}finally{await b.close()}

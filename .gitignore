@@ -1,0 +1,6 @@
+node_modules/
+dist/
+artifacts/
+kongsi/*.html
+kongsi/*.zip
+.env*

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f12">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0f12'/%3E%3Cpath d='M9 7h14v13H9z' fill='none' stroke='%23ffbf31' stroke-width='2'/%3E%3Cpath d='M11 24h10l-2 4h-6z' fill='%23ffbf31'/%3E%3C/svg%3E">
+  <title>Serahan Akhir Jam</title>
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+  <canvas id="gl" aria-label="Arena pejabat Serahan Akhir Jam"></canvas>
+
+  <div id="hud" aria-live="polite">
+    <header class="hud-top">
+      <div class="brand-block" aria-label="Serahan Akhir Jam">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" role="img">
+            <rect x="13" y="8" width="22" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M18 15h12M18 20h12M18 25h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M15 35h18l-3 6H18z" fill="currentColor" opacity=".86"/>
+          </svg>
+        </div>
+        <div>
+          <div class="eyebrow">Cawangan Keningau · 4:59 petang</div>
+          <h1>Serahan Akhir Jam</h1>
+        </div>
+      </div>
+
+      <div class="wave-wrap">
+        <div id="wave-kicker" class="eyebrow">Mod serahan</div>
+        <div id="wave-title" class="wave-title">MENUNGGU SERAHAN</div>
+      </div>
+
+      <div class="top-right">
+        <button id="seed-button" class="seed-button" type="button" title="Klik untuk salin seed">
+          SEED <span id="seed-value">—</span>
+        </button>
+        <div class="perf-chip" title="Prestasi semasa">
+          <strong id="fps-value">—</strong><span>fps</span><em id="frame-ms">— ms</em>
+        </div>
+      </div>
+    </header>
+
+    <section id="prelude" class="prelude is-hidden" inert aria-label="Arahan misi · Simulasi KNG / 01">
+      <div class="eyebrow">Arahan misi · Simulasi KNG / 01</div>
+      <p id="dialogue-line">Sistem serahan sedang diselaraskan.</p>
+      <div class="prelude-meter" aria-hidden="true"><span id="prelude-bar"></span></div>
+      <div class="prelude-row">
+        <span id="prelude-count">24.0</span>
+        <button id="skip-prelude" type="button">Langkau taklimat</button>
+      </div>
+    </section>
+
+    <div id="announcement" class="announcement" aria-hidden="true">
+      <span id="announcement-text"></span>
+    </div>
+
+    <aside id="case-panel" hidden aria-label="Kes pemeriksaan">
+      <header></header><p></p>
+      <button type="button"><b>1</b><span></span></button>
+      <button type="button"><b>2</b><span></span></button>
+      <small role="status"></small>
+    </aside>
+    <aside class="instrument-panel" aria-label="Papan pemuka status pemain">
+      <div class="instrument-head">
+        <span id="mode-pill" class="mode-pill">TOUR</span>
+        <span>Status pemain</span>
+      </div>
+      <div class="dial-wrap">
+        <svg class="dial" viewBox="-78 -78 156 156" aria-hidden="true">
+          <g id="dial-ticks"></g>
+          <path id="dial-arc" class="dial-arc" d="M -46 38 A 60 60 0 1 1 46 38" fill="none"/>
+        </svg>
+        <div class="compliance-readout">
+          <strong id="compliance-value">100</strong><span>%</span>
+          <small>tenaga</small>
+        </div>
+      </div>
+      <div class="rate-row">
+        <strong id="rate-value">0.0</strong>
+        <span>mata/min</span>
+      </div>
+      <div class="assists" aria-label="Status bantuan">
+        <span id="assist-esub">FAIL PEMERIKSAAN</span>
+        <span id="assist-ot">OT: SEDIA</span>
+        <span id="assist-checkpoint">PUNCH CARD</span>
+      </div>
+    </aside>
+
+    <aside class="navigator-panel" aria-label="Peta pejabat">
+      <div class="panel-label">Navigator · peta cawangan</div>
+      <div class="map-shell"><canvas id="minimap" width="220" height="220"></canvas></div>
+      <div id="zone-label" class="zone-label">SEKAT 3 · REKOD</div>
+    </aside>
+
+    <div class="controls-hint" aria-label="Kawalan">
+      <span>WASD gerak</span><span>Tetikus bidik</span><span>Roda zum</span><span>Klik hayun fail</span><span>R Ribut Borang</span><span>Shift OT</span><span>F punch card</span>
+    </div>
+
+    <div id="toast" class="toast" role="status"></div>
+  </div>
+
+  <div id="menu-overlay" class="overlay">
+    <div class="menu-card">
+      <div class="eyebrow">Cawangan Keningau &nbsp; // &nbsp; 4:59 petang</div>
+      <h2>Serahan <span>Akhir Jam</span></h2>
+      <p class="menu-copy"><strong>Misi Lindungi Pekerja</strong>Anda pegawai pemeriksa di Keningau. Semak enam kes penguatkuasaan PERKESO dan pertahankan rekod pekerja daripada zombi tunggakan.</p>
+      <div class="menu-stats">
+        <div><strong>6</strong><span>fail kes</span></div>
+        <div><strong>60s</strong><span>setiap satu</span></div>
+        <div><strong>4</strong><span>kabinet rekod</span></div>
+      </div>
+      <button id="start-button" class="primary-action" type="button">Mula misi</button>
+      <button type="button" id="read-brief">Baca arahan misi</button>
+      <p class="small-print">Simulasi fiksyen untuk kesedaran. Bukan bahan rasmi atau SOP PERKESO.</p>
+    </div>
+  </div>
+
+  <dialog id="brief" aria-labelledby="brief-title">
+    <div class="eyebrow">KNG / 01 &nbsp; · &nbsp; Simulasi tidak rasmi</div>
+    <h2 id="brief-title">Misi Lindungi Pekerja</h2>
+    <p>Peranan anda ialah pegawai pemeriksa. Matlamat penguatkuasaan PERKESO ialah membantu memastikan majikan mematuhi tanggungjawab mereka supaya pekerja mendapat perlindungan keselamatan sosial.</p>
+    <h3>Arahan operasi</h3>
+    <ol>
+      <li>Semak satu fail setiap gelombang. Tekan <b>1</b> atau <b>2</b> untuk memilih tindakan. Sasaran anda ialah enam fail disemak.</li>
+      <li>Gunakan <b>WASD</b> untuk bergerak. Bidik dengan tetikus dan <b>klik</b> untuk menghayun Fail Pemeriksaan. Tekan <b>R</b> untuk melancarkan Ribut Borang.</li>
+      <li>Lindungi empat kabinet rekod dan bertahan selama enam gelombang. Baca ulasan kes dalam laporan akhir.</li>
+    </ol>
+    <p>Zombi melambangkan masalah seperti rekod tidak lengkap dan caruman tertunggak. Senjata dan pertempuran ialah unsur fantasi. Pegawai sebenar menjalankan pemeriksaan, menyiasat aduan dan membantu majikan.</p>
+    <p class="sources">Rujukan PERKESO &nbsp; <a href="https://www.perkeso.gov.my/perkhidmatan-kami/majikan-pekerja/penguatkuasaan.html" target="_blank" rel="noopener">Penguatkuasaan</a> · <a href="https://www.perkeso.gov.my/perkhidmatan-kami/majikan-pekerja/pendaftaran-majikan.html" target="_blank" rel="noopener">Pendaftaran majikan</a></p>
+    <form method="dialog"><button class="primary-action">Kembali ke menu</button></form>
+  </dialog>
+  <div id="gameover-overlay" class="overlay is-hidden" aria-hidden="true" inert>
+    <div class="application-card" role="dialog" aria-labelledby="gameover-title">
+      <div id="gameover-kicker" class="eyebrow">Fail tertunggak</div>
+      <h2 id="gameover-title">Fail Tertunggak</h2>
+      <p id="gameover-copy" class="menu-copy">Serahan belum selesai. Sistem telah menyimpan semula bukti status pemain.</p>
+      <div class="result-stats">
+        <div><strong id="case-score">0/6</strong><span>fail disemak</span></div>
+        <div><strong id="stat-submissions">0</strong><span>mata</span></div>
+        <div><strong id="stat-streak">0</strong><span>rentetan</span></div>
+        <div><strong id="stat-assets">0/4</strong><span>kabinet selamat</span></div>
+      </div>
+      <details id="review"><summary>Ulasan enam kes pemeriksaan</summary><ol></ol></details>
+      <p class="small-print">Skor permainan ini tidak mengukur prestasi sebenar pegawai atau majikan.</p>
+      <button id="restart-button" class="primary-action" type="button">Ulang misi</button>
+    </div>
+  </div>
+
+  <pre id="verification-data" hidden></pre>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
